@@ -14,7 +14,7 @@ class UserMembershipController extends Controller
     /**
      * Get the memberships of the current user
      *
-     * This endpoint is independent of organization.
+     * This endpoint is independent of the organization.
      *
      * @operationId getMyMemberships
      *
@@ -29,6 +29,8 @@ class UserMembershipController extends Controller
         $members = Member::query()
             ->whereBelongsTo($user, 'user')
             ->with(['organization'])
+            ->orderBy('created_at')
+            ->orderBy('id')
             ->get();
 
         return new PersonalMembershipCollection($members);

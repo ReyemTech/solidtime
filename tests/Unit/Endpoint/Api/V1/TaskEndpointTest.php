@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Endpoint\Api\V1;
 
+use App\Enums\Role;
 use App\Http\Controllers\Api\V1\TaskController;
 use App\Models\Project;
 use App\Models\ProjectMember;
@@ -345,6 +346,26 @@ class TaskEndpointTest extends ApiEndpointTestAbstract
         $response->assertJsonValidationErrors([
             'name' => 'A task with the same name already exists in the project.',
         ]);
+    }
+
+    public function test_store_endpoint_fails_if_project_id_is_not_a_valid_uuid(): void
+    {
+        // Arrange
+        $data = $this->createUserWithPermission([
+            'tasks:create:all',
+        ]);
+        Passport::actingAs($data->user);
+
+        // Act
+        $response = $this->postJson(route('api.v1.tasks.store', [$data->organization->getKey()]), [
+            'name' => 'Task 1',
+            'project_id' => '6b0b0f0b-b9a0-4aa-9914-490bf938c1bf',
+        ]);
+
+        // Assert
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['project_id']);
+        $response->assertJsonMissingValidationErrors(['name']);
     }
 
     public function test_store_endpoint_creates_new_task_even_if_task_with_same_name_already_exists_in_other_project(): void
@@ -755,7 +776,7 @@ class TaskEndpointTest extends ApiEndpointTestAbstract
     public function test_store_endpoint_allows_employee_to_create_task_in_public_project_when_employees_can_manage_tasks_is_enabled(): void
     {
         // Arrange
-        $data = $this->createUserWithRole(\App\Enums\Role::Employee);
+        $data = $this->createUserWithRole(Role::Employee);
         $data->organization->employees_can_manage_tasks = true;
         $data->organization->save();
         $project = Project::factory()->forOrganization($data->organization)->isPublic()->create();
@@ -779,7 +800,7 @@ class TaskEndpointTest extends ApiEndpointTestAbstract
     public function test_store_endpoint_allows_employee_to_create_task_in_accessible_private_project_when_employees_can_manage_tasks_is_enabled(): void
     {
         // Arrange
-        $data = $this->createUserWithRole(\App\Enums\Role::Employee);
+        $data = $this->createUserWithRole(Role::Employee);
         $data->organization->employees_can_manage_tasks = true;
         $data->organization->save();
         $project = Project::factory()->forOrganization($data->organization)->isPrivate()->create();
@@ -804,7 +825,7 @@ class TaskEndpointTest extends ApiEndpointTestAbstract
     public function test_store_endpoint_fails_for_employee_creating_task_in_inaccessible_private_project_when_employees_can_manage_tasks_is_enabled(): void
     {
         // Arrange
-        $data = $this->createUserWithRole(\App\Enums\Role::Employee);
+        $data = $this->createUserWithRole(Role::Employee);
         $data->organization->employees_can_manage_tasks = true;
         $data->organization->save();
         $project = Project::factory()->forOrganization($data->organization)->isPrivate()->create();
@@ -827,7 +848,7 @@ class TaskEndpointTest extends ApiEndpointTestAbstract
     public function test_store_endpoint_fails_for_employee_when_employees_can_manage_tasks_is_disabled(): void
     {
         // Arrange
-        $data = $this->createUserWithRole(\App\Enums\Role::Employee);
+        $data = $this->createUserWithRole(Role::Employee);
         $data->organization->employees_can_manage_tasks = false;
         $data->organization->save();
         $project = Project::factory()->forOrganization($data->organization)->isPublic()->create();
@@ -849,7 +870,7 @@ class TaskEndpointTest extends ApiEndpointTestAbstract
     public function test_update_endpoint_allows_employee_to_update_task_in_public_project_when_employees_can_manage_tasks_is_enabled(): void
     {
         // Arrange
-        $data = $this->createUserWithRole(\App\Enums\Role::Employee);
+        $data = $this->createUserWithRole(Role::Employee);
         $data->organization->employees_can_manage_tasks = true;
         $data->organization->save();
         $project = Project::factory()->forOrganization($data->organization)->isPublic()->create();
@@ -872,7 +893,7 @@ class TaskEndpointTest extends ApiEndpointTestAbstract
     public function test_update_endpoint_allows_employee_to_update_task_in_accessible_private_project_when_employees_can_manage_tasks_is_enabled(): void
     {
         // Arrange
-        $data = $this->createUserWithRole(\App\Enums\Role::Employee);
+        $data = $this->createUserWithRole(Role::Employee);
         $data->organization->employees_can_manage_tasks = true;
         $data->organization->save();
         $project = Project::factory()->forOrganization($data->organization)->isPrivate()->create();
@@ -896,7 +917,7 @@ class TaskEndpointTest extends ApiEndpointTestAbstract
     public function test_update_endpoint_fails_for_employee_updating_task_in_inaccessible_private_project_when_employees_can_manage_tasks_is_enabled(): void
     {
         // Arrange
-        $data = $this->createUserWithRole(\App\Enums\Role::Employee);
+        $data = $this->createUserWithRole(Role::Employee);
         $data->organization->employees_can_manage_tasks = true;
         $data->organization->save();
         $project = Project::factory()->forOrganization($data->organization)->isPrivate()->create();
@@ -920,7 +941,7 @@ class TaskEndpointTest extends ApiEndpointTestAbstract
     public function test_update_endpoint_fails_for_employee_when_employees_can_manage_tasks_is_disabled(): void
     {
         // Arrange
-        $data = $this->createUserWithRole(\App\Enums\Role::Employee);
+        $data = $this->createUserWithRole(Role::Employee);
         $data->organization->employees_can_manage_tasks = false;
         $data->organization->save();
         $project = Project::factory()->forOrganization($data->organization)->isPublic()->create();
@@ -944,7 +965,7 @@ class TaskEndpointTest extends ApiEndpointTestAbstract
     public function test_delete_endpoint_allows_employee_to_delete_task_in_public_project_when_employees_can_manage_tasks_is_enabled(): void
     {
         // Arrange
-        $data = $this->createUserWithRole(\App\Enums\Role::Employee);
+        $data = $this->createUserWithRole(Role::Employee);
         $data->organization->employees_can_manage_tasks = true;
         $data->organization->save();
         $project = Project::factory()->forOrganization($data->organization)->isPublic()->create();
@@ -964,7 +985,7 @@ class TaskEndpointTest extends ApiEndpointTestAbstract
     public function test_delete_endpoint_allows_employee_to_delete_task_in_accessible_private_project_when_employees_can_manage_tasks_is_enabled(): void
     {
         // Arrange
-        $data = $this->createUserWithRole(\App\Enums\Role::Employee);
+        $data = $this->createUserWithRole(Role::Employee);
         $data->organization->employees_can_manage_tasks = true;
         $data->organization->save();
         $project = Project::factory()->forOrganization($data->organization)->isPrivate()->create();
@@ -985,7 +1006,7 @@ class TaskEndpointTest extends ApiEndpointTestAbstract
     public function test_delete_endpoint_fails_for_employee_deleting_task_in_inaccessible_private_project_when_employees_can_manage_tasks_is_enabled(): void
     {
         // Arrange
-        $data = $this->createUserWithRole(\App\Enums\Role::Employee);
+        $data = $this->createUserWithRole(Role::Employee);
         $data->organization->employees_can_manage_tasks = true;
         $data->organization->save();
         $project = Project::factory()->forOrganization($data->organization)->isPrivate()->create();
@@ -1005,7 +1026,7 @@ class TaskEndpointTest extends ApiEndpointTestAbstract
     public function test_delete_endpoint_fails_for_employee_when_employees_can_manage_tasks_is_disabled(): void
     {
         // Arrange
-        $data = $this->createUserWithRole(\App\Enums\Role::Employee);
+        $data = $this->createUserWithRole(Role::Employee);
         $data->organization->employees_can_manage_tasks = false;
         $data->organization->save();
         $project = Project::factory()->forOrganization($data->organization)->isPublic()->create();

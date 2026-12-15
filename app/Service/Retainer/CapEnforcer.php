@@ -7,6 +7,7 @@ namespace App\Service\Retainer;
 use App\Enums\RetainerHardCapEnforcement;
 use App\Enums\RetainerHardCapScope;
 use App\Enums\RetainerSubCapMode;
+use App\Enums\TimeEntryType;
 use App\Exceptions\Api\RetainerCapExceededException;
 use App\Models\Retainer;
 use App\Models\TimeEntry;
@@ -22,7 +23,7 @@ class CapEnforcer
 
     public function enforceForEntry(TimeEntry $entry): void
     {
-        if ($entry->end === null || $entry->project === null || $entry->project->client_id === null) {
+        if ($entry->type === TimeEntryType::Break || $entry->end === null || $entry->project === null || $entry->project->client_id === null) {
             return;
         }
 
