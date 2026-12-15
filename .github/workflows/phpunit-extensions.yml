@@ -4,6 +4,7 @@ permissions:
   contents: read
 jobs:
   phpunit-extensions:
+    if: github.repository == 'solidtime-io/solidtime'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:

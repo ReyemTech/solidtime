@@ -117,12 +117,14 @@ jobs:
             ${{ env.GHCR_REPO }}
 
       - name: "Login to Docker Hub Container Registry"
+        if: github.repository == 'solidtime-io/solidtime'
         uses: docker/login-action@v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: "Login to GitHub Container Registry"
+        if: github.repository == 'solidtime-io/solidtime'
         uses: docker/login-action@v4.8.0
         with:
           registry: ghcr.io
@@ -145,19 +147,21 @@ jobs:
             DOCKER_FILES_BASE_PATH=docker/prod/
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
-          outputs: type=image,"name=${{ env.DOCKERHUB_REPO }},${{ env.GHCR_REPO }}",push-by-digest=true,name-canonical=true,push=true
+          outputs: ${{ github.repository == 'solidtime-io/solidtime' && format('type=image,"name={0},{1}",push-by-digest=true,name-canonical=true,push=true', env.DOCKERHUB_REPO, env.GHCR_REPO) || 'type=cacheonly' }}
           provenance: mode=max
           sbom: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: "Export digest"
+        if: github.repository == 'solidtime-io/solidtime'
         run: |
           mkdir -p ${{ runner.temp }}/digests
           digest="${{ steps.build.outputs.digest }}"
           touch "${{ runner.temp }}/digests/${digest#sha256:}"
 
       - name: "Upload digest"
+        if: github.repository == 'solidtime-io/solidtime'
         uses: actions/upload-artifact@v7
         with:
           name: digests-${{ env.PLATFORM_PAIR }}
@@ -166,6 +170,7 @@ jobs:
           retention-days: 1
 
   merge:
+    if: github.repository == 'solidtime-io/solidtime'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     needs:

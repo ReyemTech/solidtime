@@ -25,6 +25,7 @@ env:
 name: Build - On Premise
 jobs:
   build:
+    if: github.repository == 'solidtime-io/solidtime'
     strategy:
       matrix:
         include:

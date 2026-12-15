@@ -59,6 +59,7 @@ jobs:
           path: build/api-docs.json
 
       - name: "Deploy with FastFront"
+        if: github.repository == 'solidtime-io/solidtime'
         uses: fastfront-io/deploy-action@v0.0.1
         with:
           folder: './build'

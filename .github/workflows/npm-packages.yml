@@ -15,6 +15,7 @@ permissions:
 
 jobs:
   publish:
+    if: github.repository == 'solidtime-io/solidtime'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Restricted to main in the repo settings, which a branch can't override
