@@ -471,9 +471,6 @@ const ProjectMemberUpdateRequest = z
     .object({ billable_rate: z.union([z.number(), z.null()]) })
     .partial()
     .passthrough();
-const GoalComparison = z.enum(['at_least', 'less_than']);
-const GoalPeriod = z.enum(['day', 'week', 'month']);
-const GoalType = z.enum(['personal', 'organization']);
 const Weekday = z.enum([
     'monday',
     'tuesday',
@@ -483,6 +480,9 @@ const Weekday = z.enum([
     'saturday',
     'sunday',
 ]);
+const GoalComparison = z.enum(['at_least', 'less_than']);
+const GoalPeriod = z.enum(['day', 'week', 'month']);
+const GoalType = z.enum(['personal', 'organization']);
 const GoalStatus = z.enum(['in_progress', 'achieved', 'on_track', 'exceeded']);
 const GoalResource = z
     .object({
@@ -1015,15 +1015,6 @@ const TimeEntryUpdateRequest = z
     })
     .partial()
     .passthrough();
-const Weekday = z.enum([
-    'monday',
-    'tuesday',
-    'wednesday',
-    'thursday',
-    'friday',
-    'saturday',
-    'sunday',
-]);
 const UserResource = z
     .object({
         id: z.string(),
@@ -1097,7 +1088,6 @@ export const schemas = {
     GoalComparison,
     GoalPeriod,
     GoalType,
-    Weekday,
     GoalStatus,
     GoalResource,
     GoalFiltersRequest,

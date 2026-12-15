@@ -102,6 +102,27 @@ class ConsumptionQueryTest extends TestCase
         $this->assertSame(4 * 3600, $this->query->computeTracked($retainer, Carbon::parse('2026-06-30 23:59:59')));
     }
 
+    public function test_excludes_breaks_from_cumulative_and_period_consumption(): void
+    {
+        $ctx = $this->makeContext();
+        $this->makeEntry($ctx, '2026-06-01 09:00', '2026-06-01 10:00');
+        $break = $this->makeEntry($ctx, '2026-06-01 10:00', '2026-06-01 11:00', billable: false);
+        // Keep the project association to exercise filtering even for legacy data.
+        \Illuminate\Support\Facades\DB::table('time_entries')->where('id', $break->id)->update(['type' => 'break']);
+
+        $retainer = Retainer::factory()->create([
+            'organization_id' => $ctx['org']->id,
+            'client_id' => $ctx['client']->id,
+            'starts_at' => '2026-06-01',
+            'billable_only' => false,
+        ]);
+        $start = Carbon::parse('2026-06-01 00:00');
+        $end = Carbon::parse('2026-06-30 23:59:59');
+
+        $this->assertSame(3600, $this->query->computeTracked($retainer, $end));
+        $this->assertSame(3600, $this->query->computeTrackedInWindow($retainer, $start, $end));
+    }
+
     public function test_excludes_entries_before_retainer_starts_at(): void
     {
         $ctx = $this->makeContext();
