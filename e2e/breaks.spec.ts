@@ -149,9 +149,18 @@ test('test that disabling breaks hides every break-creation entry point', async 
     await event.scrollIntoViewIfNeeded();
     await expect(event).toBeVisible();
 
-    const box = await event.boundingBox();
-    expect(box).not.toBeNull();
-    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height + 40, { button: 'right' });
+    const eventBox = await event.boundingBox();
+    expect(eventBox).not.toBeNull();
+    const slot = page.locator('.fc-timegrid-slot-lane').first();
+    await slot.scrollIntoViewIfNeeded();
+    const slotBox = await slot.boundingBox();
+    expect(slotBox).not.toBeNull();
+    // Select the opposite side of the week from the event to ensure an empty slot.
+    const eventIsOnRight = eventBox!.x + eventBox!.width / 2 > slotBox!.x + slotBox!.width / 2;
+    await slot.click({
+        button: 'right',
+        position: { x: slotBox!.width * (eventIsOnRight ? 0.05 : 0.95), y: slotBox!.height / 2 },
+    });
     await expect(page.getByRole('menu')).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'Create Time Entry' })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'Add Break' })).toHaveCount(0);
