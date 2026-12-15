@@ -8,6 +8,8 @@ jobs:
     name: test (${{ matrix.variant }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      CACHE_DRIVER: redis
 
     # Same extension sets as build-private.yml and build-onpremise.yml, so the extension specs run
     # with and without Billing.
@@ -23,6 +25,15 @@ jobs:
             extensions: Invoicing
 
     services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
       mailpit:
         image: 'axllent/mailpit:latest'
         ports:
@@ -65,7 +76,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, redis
           coverage: none
 
       - name: "Read extension manifest"
