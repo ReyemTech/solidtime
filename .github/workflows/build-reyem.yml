@@ -20,10 +20,15 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Prepare production environment
         run: |
+          version=$(git describe --tags --match 'v[0-9]*' --abbrev=0)
+          [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           cp .env.production .env
+          sed -i "s/APP_VERSION=0.0.0/APP_VERSION=${version#v}/" .env
           sed -i "s/APP_BUILD=0/APP_BUILD=${GITHUB_SHA:0:8}/" .env
           rm .env.production .env.ci .env.example
 
