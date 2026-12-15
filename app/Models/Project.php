@@ -24,7 +24,7 @@ use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
  * @property string $name
  * @property string $color
  * @property string $organization_id
- * @property string $client_id
+ * @property string|null $client_id
  * @property int|null $billable_rate
  * @property bool $is_public
  * @property bool $is_billable

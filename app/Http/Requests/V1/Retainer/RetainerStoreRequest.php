@@ -20,13 +20,13 @@ class RetainerStoreRequest extends BaseFormRequest
      */
     public function rules(): array
     {
-        /** @var Organization $organization */
+        /** @var Organization|null $organization */
         $organization = $this->route('organization');
 
         return [
             'client_id' => [
                 'required', 'string',
-                Rule::exists('clients', 'id')->where('organization_id', $organization->id),
+                Rule::exists('clients', 'id')->where('organization_id', $organization?->id),
             ],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],

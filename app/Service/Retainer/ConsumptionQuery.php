@@ -17,6 +17,7 @@ class ConsumptionQuery
             FROM time_entries
             JOIN projects ON projects.id = time_entries.project_id
             WHERE projects.client_id = :client_id
+              AND time_entries.type = 'work'
               AND time_entries.end IS NOT NULL
               AND time_entries.start >= :starts_at
               AND time_entries.end <= :as_of
@@ -46,6 +47,7 @@ class ConsumptionQuery
             FROM time_entries
             JOIN projects ON projects.id = time_entries.project_id
             WHERE projects.client_id = :client_id
+              AND time_entries.type = 'work'
               AND time_entries.end IS NOT NULL
               AND time_entries.start >= :window_start
               AND time_entries.end <= :window_end

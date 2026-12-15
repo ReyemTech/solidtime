@@ -4,35 +4,44 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources;
 
-use App\Filament\Resources\TimeEntryResource\Pages;
+use App\Filament\Resources\TimeEntryResource\Pages\CreateTimeEntry;
+use App\Filament\Resources\TimeEntryResource\Pages\EditTimeEntry;
+use App\Filament\Resources\TimeEntryResource\Pages\ListTimeEntries;
+use App\Jobs\RecalculateSpentTimeForProject;
+use App\Jobs\RecalculateSpentTimeForTask;
 use App\Models\Member;
+use App\Models\Project;
+use App\Models\Task;
 use App\Models\TimeEntry;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
-use Filament\Tables;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class TimeEntryResource extends Resource
 {
     protected static ?string $model = TimeEntry::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-clock';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-clock';
 
-    protected static ?string $navigationGroup = 'Timetracking';
+    protected static string|\UnitEnum|null $navigationGroup = 'Timetracking';
 
     protected static ?int $navigationSort = 1;
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 TextInput::make('id')
                     ->label('ID')
                     ->readOnly()
@@ -93,11 +102,11 @@ class TimeEntryResource extends Resource
                             ($record->end?->toDateTimeString('minute') ?? '...').')';
                     })
                     ->label('Time'),
-                Tables\Columns\TextColumn::make('organization.name')
+                TextColumn::make('organization.name')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('created_at')
+                TextColumn::make('created_at')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('updated_at')
+                TextColumn::make('updated_at')
                     ->sortable(),
             ])
             ->filters([
@@ -111,12 +120,18 @@ class TimeEntryResource extends Resource
                     ->searchable(),
             ])
             ->defaultSort('created_at', 'desc')
-            ->actions([
-                Tables\Actions\EditAction::make(),
+            ->recordActions([
+                EditAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
+                        ->after(function (Collection $records): void {
+                            static::recalculateSpentTime(
+                                $records->pluck('project_id')->all(),
+                                $records->pluck('task_id')->all()
+                            );
+                        }),
                 ]),
             ]);
     }
@@ -128,12 +143,49 @@ class TimeEntryResource extends Resource
         ];
     }
 
+    /**
+     * The client of a time entry is always the client of its project.
+     */
+    public static function getClientIdForProject(mixed $projectId): ?string
+    {
+        if ($projectId === null || $projectId === '') {
+            return null;
+        }
+        /** @var Project|null $project */
+        $project = Project::query()->find($projectId);
+
+        return $project?->client_id;
+    }
+
+    /**
+     * Recalculate the stored spent time of the given projects and tasks.
+     *
+     * @param  array<int, string|null>  $projectIds
+     * @param  array<int, string|null>  $taskIds
+     */
+    public static function recalculateSpentTime(array $projectIds, array $taskIds): void
+    {
+        $projectIds = array_values(array_unique(array_filter($projectIds)));
+        $taskIds = array_values(array_unique(array_filter($taskIds)));
+
+        if (count($projectIds) > 0) {
+            Project::query()->whereKey($projectIds)->each(function (Project $project): void {
+                RecalculateSpentTimeForProject::dispatch($project);
+            });
+        }
+        if (count($taskIds) > 0) {
+            Task::query()->whereKey($taskIds)->each(function (Task $task): void {
+                RecalculateSpentTimeForTask::dispatch($task);
+            });
+        }
+    }
+
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListTimeEntries::route('/'),
-            'create' => Pages\CreateTimeEntry::route('/create'),
-            'edit' => Pages\EditTimeEntry::route('/{record}/edit'),
+            'index' => ListTimeEntries::route('/'),
+            'create' => CreateTimeEntry::route('/create'),
+            'edit' => EditTimeEntry::route('/{record}/edit'),
         ];
     }
 }

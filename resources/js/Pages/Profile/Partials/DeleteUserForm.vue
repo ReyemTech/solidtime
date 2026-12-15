@@ -1,40 +1,58 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { useForm } from '@inertiajs/vue3';
 import ActionSection from '@/Components/ActionSection.vue';
+import IdentityConfirmationInput from '@/Components/Common/IdentityConfirmation/IdentityConfirmationInput.vue';
 import DangerButton from '@/packages/ui/src/Buttons/DangerButton.vue';
 import DialogModal from '@/packages/ui/src/DialogModal.vue';
-import { Field, FieldError } from '@/packages/ui/src/field';
 import SecondaryButton from '@/packages/ui/src/Buttons/SecondaryButton.vue';
-import TextInput from '@/packages/ui/src/Input/TextInput.vue';
+import { useDeleteUserMutation } from '@/utils/useUserQuery';
+import { getCurrentUserId } from '@/utils/useUser';
+
+const props = defineProps<{
+    confirmsWithPassword: boolean;
+}>();
+
+const deleteUserMutation = useDeleteUserMutation();
 
 const confirmingUserDeletion = ref(false);
-const passwordInput = ref<HTMLElement | null>(null);
+const confirmationInput = ref<InstanceType<typeof IdentityConfirmationInput> | null>(null);
+const password = ref('');
+const passwordError = ref('');
+const processing = ref(false);
 
-const form = useForm({
-    password: '',
-});
-
-const confirmUserDeletion = () => {
+function confirmUserDeletion() {
     confirmingUserDeletion.value = true;
+    setTimeout(() => confirmationInput.value?.focus(), 250);
+}
 
-    setTimeout(() => passwordInput.value?.focus(), 250);
-};
+async function deleteUser() {
+    if (processing.value || !props.confirmsWithPassword) return;
+    processing.value = true;
+    passwordError.value = '';
+    try {
+        await deleteUserMutation.mutateAsync({
+            userId: getCurrentUserId(),
+            body: { password: password.value },
+        });
+        window.location.href = '/';
+    } catch (error) {
+        if (error && typeof error === 'object' && 'response' in error) {
+            const response = error.response as
+                { status?: number; data?: { errors?: { password?: string[] } } } | undefined;
+            if (response?.status === 422) {
+                passwordError.value = response.data?.errors?.password?.[0] ?? 'Invalid password.';
+            }
+        }
+        processing.value = false;
+        confirmationInput.value?.focus();
+    }
+}
 
-const deleteUser = () => {
-    form.delete(route('current-user.destroy'), {
-        preserveScroll: true,
-        onSuccess: () => closeModal(),
-        onError: () => passwordInput.value?.focus(),
-        onFinish: () => form.reset(),
-    });
-};
-
-const closeModal = () => {
+function closeModal() {
     confirmingUserDeletion.value = false;
-
-    form.reset();
-};
+    password.value = '';
+    passwordError.value = '';
+}
 </script>
 
 <template>
@@ -60,23 +78,18 @@ const closeModal = () => {
 
                 <template #content>
                     Are you sure you want to delete your account? Once your account is deleted, all
-                    of its resources and data will be permanently deleted. Please enter your
-                    password to confirm you would like to permanently delete your account.
+                    of its resources and data will be permanently deleted.
+                    <template v-if="confirmsWithPassword">
+                        Please enter your password to confirm you would like to permanently delete
+                        your account.
+                    </template>
 
-                    <Field class="mt-4">
-                        <TextInput
-                            ref="passwordInput"
-                            v-model="form.password"
-                            type="password"
-                            class="block w-3/4"
-                            placeholder="Password"
-                            autocomplete="current-password"
-                            @keyup.enter="deleteUser" />
-
-                        <FieldError v-if="form.errors.password">{{
-                            form.errors.password
-                        }}</FieldError>
-                    </Field>
+                    <IdentityConfirmationInput
+                        ref="confirmationInput"
+                        v-model:password="password"
+                        :confirms-with-password="confirmsWithPassword"
+                        :error="passwordError"
+                        @submit="deleteUser" />
                 </template>
 
                 <template #footer>
@@ -84,8 +97,8 @@ const closeModal = () => {
 
                     <DangerButton
                         class="ms-3"
-                        :class="{ 'opacity-25': form.processing }"
-                        :disabled="form.processing"
+                        :class="{ 'opacity-25': processing || !confirmsWithPassword }"
+                        :disabled="processing || !confirmsWithPassword"
                         @click="deleteUser">
                         Delete Account
                     </DangerButton>

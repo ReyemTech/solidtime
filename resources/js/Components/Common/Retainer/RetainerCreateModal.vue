@@ -6,13 +6,7 @@ import { ref } from 'vue';
 import PrimaryButton from '@/packages/ui/src/Buttons/PrimaryButton.vue';
 import { useRetainersStore } from '@/utils/useRetainers';
 import { Field, FieldLabel } from '@/packages/ui/src/field';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/packages/ui/src';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/packages/ui/src';
 import { Checkbox } from '@/packages/ui/src';
 
 const props = defineProps<{
@@ -208,7 +202,9 @@ async function submit() {
                     </Field>
 
                     <!-- Hard cap sub-fields (only when hard cap enabled) -->
-                    <div v-if="hardCapEnabled" class="space-y-4 pl-4 border-l-2 border-border-secondary">
+                    <div
+                        v-if="hardCapEnabled"
+                        class="space-y-4 pl-4 border-l-2 border-border-secondary">
                         <!-- Cap scope -->
                         <Field>
                             <FieldLabel for="hardCapScope">Cap scope</FieldLabel>
@@ -270,11 +266,7 @@ async function submit() {
                     <!-- End date -->
                     <Field>
                         <FieldLabel for="endsAt">End date (optional)</FieldLabel>
-                        <TextInput
-                            id="endsAt"
-                            v-model="endsAt"
-                            type="date"
-                            class="block w-full" />
+                        <TextInput id="endsAt" v-model="endsAt" type="date" class="block w-full" />
                     </Field>
                 </div>
             </div>

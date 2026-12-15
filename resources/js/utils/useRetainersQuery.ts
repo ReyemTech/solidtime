@@ -16,9 +16,7 @@ export function useRetainersForClientQuery(clientId: MaybeRefOrGetter<string | n
                 params: { organization: organizationId, client: cId },
             });
         },
-        enabled: computed(
-            () => toValue(clientId) !== null && !!getCurrentOrganizationId()
-        ),
+        enabled: computed(() => toValue(clientId) !== null && !!getCurrentOrganizationId()),
         staleTime: 1000 * 30, // 30 seconds
     });
 

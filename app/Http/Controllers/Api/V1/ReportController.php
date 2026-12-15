@@ -10,7 +10,6 @@ use App\Http\Requests\V1\Report\ReportStoreRequest;
 use App\Http\Requests\V1\Report\ReportUpdateRequest;
 use App\Http\Resources\V1\Report\DetailedReportResource;
 use App\Http\Resources\V1\Report\ReportCollection;
-use App\Http\Resources\V1\Report\ReportResource;
 use App\Models\Organization;
 use App\Models\Report;
 use App\Service\Dto\ReportPropertiesDto;
@@ -33,9 +32,20 @@ class ReportController extends Controller
     }
 
     /**
-     * Get reports
+     * Public reports aggregate all time entries of the organization and are not scoped to the visibility of
+     * the user that created them, so only users that can see all projects and time entries may create or
+     * update (and thereby publish) reports.
      *
-     * @return ReportCollection<ReportResource>
+     * @throws AuthorizationException
+     */
+    private function checkCanExposeOrganizationData(Organization $organization): void
+    {
+        $this->checkPermission($organization, 'projects:view:all');
+        $this->checkPermission($organization, 'time-entries:view:all');
+    }
+
+    /**
+     * Get reports
      *
      * @throws AuthorizationException
      *
@@ -47,6 +57,7 @@ class ReportController extends Controller
 
         $reports = Report::query()
             ->orderBy('created_at', 'desc')
+            ->orderBy('id')
             ->whereBelongsTo($organization, 'organization')
             ->paginate(config('app.pagination_per_page_default'));
 
@@ -70,6 +81,8 @@ class ReportController extends Controller
     /**
      * Create report
      *
+     * A report is a saved set of filters. Set `is_public` to `true` to share it: the response then contains the `shareable_link` that can be opened without logging in.
+     *
      * @throws AuthorizationException
      *
      * @operationId createReport
@@ -77,6 +90,7 @@ class ReportController extends Controller
     public function store(Organization $organization, ReportStoreRequest $request, TimezoneService $timezoneService, ReportService $reportService): DetailedReportResource
     {
         $this->checkPermission($organization, 'reports:create');
+        $this->checkCanExposeOrganizationData($organization);
         $user = $this->user();
 
         $report = new Report;
@@ -96,6 +110,7 @@ class ReportController extends Controller
         $properties->setClientIds($request->input('properties.client_ids', null));
         $properties->setProjectIds($request->input('properties.project_ids', null));
         $properties->setTagIds($request->input('properties.tag_ids', null));
+        $properties->setTagMatchType($request->getPropertyTagMatchType());
         $properties->setTaskIds($request->input('properties.task_ids', null));
         $properties->weekStart = $request->has('properties.week_start') ? Weekday::from($request->input('properties.week_start')) : $user->week_start;
         $timezone = $user->timezone;
@@ -110,6 +125,7 @@ class ReportController extends Controller
         $properties->timezone = $timezone;
         $properties->roundingType = $request->getPropertyRoundingType();
         $properties->roundingMinutes = $request->getPropertyRoundingMinutes();
+        $properties->timeEntryType = $request->getPropertyTimeEntryType();
         $report->properties = $properties;
         if ($isPublic) {
             $report->share_secret = $reportService->generateSecret();
@@ -134,6 +150,7 @@ class ReportController extends Controller
     public function update(Organization $organization, Report $report, ReportUpdateRequest $request, ReportService $reportService): DetailedReportResource
     {
         $this->checkPermission($organization, 'reports:update', $report);
+        $this->checkCanExposeOrganizationData($organization);
 
         if ($request->has('name')) {
             $report->name = $request->getName();

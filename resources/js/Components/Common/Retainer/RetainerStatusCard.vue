@@ -72,12 +72,17 @@ const cumulativeStartDate = computed(() => {
                 <div class="mt-1.5 text-xs text-text-secondary font-medium">{{ periodLabel }}</div>
                 <div class="mt-1 flex items-baseline justify-between text-sm">
                     <span class="text-text-primary font-medium">
-                        {{ toHours(status.current_period.tracked_seconds) }}h / {{ toHours(status.current_period.allocated_seconds) }}h
+                        {{ toHours(status.current_period.tracked_seconds) }}h /
+                        {{ toHours(status.current_period.allocated_seconds) }}h
                     </span>
-                    <span class="text-text-secondary">{{ (status.current_period.percent * 100).toFixed(0) }}%</span>
+                    <span class="text-text-secondary"
+                        >{{ (status.current_period.percent * 100).toFixed(0) }}%</span
+                    >
                 </div>
                 <div class="mt-1.5 h-1.5 w-full rounded-full bg-tertiary overflow-hidden">
-                    <div :class="['h-full transition-all duration-300', barColor]" :style="{ width: barWidth }" />
+                    <div
+                        :class="['h-full transition-all duration-300', barColor]"
+                        :style="{ width: barWidth }" />
                 </div>
                 <div class="mt-1.5 text-xs text-text-secondary flex items-center gap-1.5">
                     <template v-if="status.current_period.delta_seconds < 0">
@@ -97,9 +102,8 @@ const cumulativeStartDate = computed(() => {
 
             <!-- Secondary: cumulative-since-start -->
             <div class="mt-2 pt-2 border-t border-card-border text-xs text-text-secondary">
-                Since start ({{ cumulativeStartDate }}):
-                {{ toHours(status.tracked_seconds) }}h / {{ toHours(status.allocated_seconds) }}h
-                ({{ (status.percent * 100).toFixed(0) }}%)
+                Since start ({{ cumulativeStartDate }}): {{ toHours(status.tracked_seconds) }}h /
+                {{ toHours(status.allocated_seconds) }}h ({{ (status.percent * 100).toFixed(0) }}%)
             </div>
         </template>
         <div v-else class="mt-2 text-sm text-text-secondary">Loading…</div>

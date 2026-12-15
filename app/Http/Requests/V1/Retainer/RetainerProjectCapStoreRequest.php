@@ -15,14 +15,14 @@ class RetainerProjectCapStoreRequest extends BaseFormRequest
      */
     public function rules(): array
     {
-        /** @var Retainer $retainer */
+        /** @var Retainer|null $retainer */
         $retainer = $this->route('retainer');
 
         return [
             'project_id' => [
                 'required', 'string',
-                Rule::exists('projects', 'id')->where('client_id', $retainer->client_id),
-                Rule::unique('retainer_project_caps', 'project_id')->where('retainer_id', $retainer->id),
+                Rule::exists('projects', 'id')->where('client_id', $retainer?->client_id),
+                Rule::unique('retainer_project_caps', 'project_id')->where('retainer_id', $retainer?->id),
             ],
             'seconds_per_period' => ['nullable', 'integer', 'min:0'],
             'seconds_cumulative' => ['nullable', 'integer', 'min:0'],

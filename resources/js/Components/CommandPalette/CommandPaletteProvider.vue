@@ -28,6 +28,8 @@ import ProjectCreateModal from '@/packages/ui/src/Project/ProjectCreateModal.vue
 import ClientCreateModal from '@/Components/Common/Client/ClientCreateModal.vue';
 import TaskCreateModal from '@/Components/Common/Task/TaskCreateModal.vue';
 import TagCreateModal from '@/packages/ui/src/Tag/TagCreateModal.vue';
+import GoalCreateModal from '@/Components/Common/Goal/GoalCreateModal.vue';
+import UpgradeModal from '@/packages/ui/src/UpgradeModal.vue';
 import MemberInviteModal from '@/Components/Common/Member/MemberInviteModal.vue';
 import TimeEntryCreateModal from '@/packages/ui/src/TimeEntry/TimeEntryCreateModal.vue';
 
@@ -51,6 +53,8 @@ const {
     showCreateClientModal,
     showCreateTaskModal,
     showCreateTagModal,
+    showCreateGoalModal,
+    showGoalUpgradeModal,
     showInviteMemberModal,
     showCreateTimeEntryModal,
     showProjectSelector,
@@ -137,6 +141,14 @@ async function createTimeEntry(timeEntry: Omit<CreateTimeEntryBody, 'member_id'>
     showCreateTimeEntryModal.value = false;
 }
 
+function adoptProjectBillableDefault() {
+    // Adopt the project's billable default when a project is picked, like the time tracker does.
+    const project = projects.value.find((p) => p.id === currentTimeEntry.value.project_id);
+    if (project) {
+        currentTimeEntry.value.billable = project.is_billable;
+    }
+}
+
 async function handleProjectTaskSelect() {
     showProjectSelector.value = false;
     showTaskSelector.value = false;
@@ -181,6 +193,10 @@ const firstProjectId = computed(() => projects.value[0]?.id ?? '');
     <!-- Tag Create Modal -->
     <TagCreateModal v-model:show="showCreateTagModal" :create-tag="createTag" />
 
+    <!-- Goal Create Modal -->
+    <GoalCreateModal v-model:show="showCreateGoalModal" />
+    <UpgradeModal v-model:show="showGoalUpgradeModal" feature="goals" />
+
     <!-- Member Invite Modal -->
     <MemberInviteModal v-model:show="showInviteMemberModal" :available-roles="availableRoles" />
 
@@ -217,7 +233,8 @@ const firstProjectId = computed(() => projects.value[0]?.id ?? '');
                 :currency="getOrganizationCurrencyString()"
                 :enable-estimated-time="isAllowedToPerformPremiumAction()"
                 :organization-billable-rate="organization?.billable_rate ?? null"
-                class="w-full" />
+                class="w-full"
+                @changed="adoptProjectBillableDefault" />
         </template>
         <template #footer>
             <SecondaryButton @click="showProjectSelector = false"> Cancel </SecondaryButton>
@@ -242,7 +259,8 @@ const firstProjectId = computed(() => projects.value[0]?.id ?? '');
                 :currency="getOrganizationCurrencyString()"
                 :enable-estimated-time="isAllowedToPerformPremiumAction()"
                 :organization-billable-rate="organization?.billable_rate ?? null"
-                class="w-full" />
+                class="w-full"
+                @changed="adoptProjectBillableDefault" />
         </template>
         <template #footer>
             <SecondaryButton @click="showTaskSelector = false"> Cancel </SecondaryButton>

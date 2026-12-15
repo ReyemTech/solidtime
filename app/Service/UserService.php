@@ -17,15 +17,25 @@ use App\Models\Organization;
 use App\Models\ProjectMember;
 use App\Models\TimeEntry;
 use App\Models\User;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 class UserService
 {
+    /**
+     * Create a user. Without a password, the user can only sign in another way (e.g. via SSO).
+     * The user joins the organizations of their accepted invitations. If an organization is given,
+     * they also join it; otherwise they get their own organization if no invitation placed them anywhere.
+     */
     public function createUser(
         string $name,
         string $email,
-        string $password,
+        ?string $password,
         string $timezone,
         Weekday $weekStart,
         ?string $currency,
@@ -34,12 +44,14 @@ class UserService
         ?DateFormat $dateFormat = null,
         ?IntervalFormat $intervalFormat = null,
         ?TimeFormat $timeFormat = null,
-        bool $verifyEmail = false
+        bool $verifyEmail = false,
+        ?Organization $organization = null,
+        Role $role = Role::Employee,
     ): User {
         $user = new User;
         $user->name = $name;
-        $user->email = $email;
-        $user->password = Hash::make($password);
+        $user->email = Str::lower($email);
+        $user->password = $password !== null ? Hash::make($password) : null;
         $user->timezone = $timezone;
         $user->week_start = $weekStart;
         if ($verifyEmail) {
@@ -47,19 +59,37 @@ class UserService
         }
         $user->save();
 
-        $organization = app(OrganizationService::class)->createOrganization(
-            $this->getOrganizationNameForUserName($user->name),
-            $user,
-            true,
-            $currency,
-            $numberFormat,
-            $currencyFormat,
-            $dateFormat,
-            $intervalFormat,
-            $timeFormat,
-        );
+        $invitedOrganizations = app(InvitationService::class)->processAcceptedInvitations($user);
 
-        $user->ownedTeams()->save($organization);
+        if ($organization !== null) {
+            // An accepted invitation may already have added the user to the organization
+            if ($invitedOrganizations->doesntContain(fn (Organization $invited): bool => $invited->is($organization))) {
+                app(MemberService::class)->addMember($user, $organization, $role);
+            } else {
+                $this->switchCurrentOrganization($user, $organization);
+            }
+        } elseif ($invitedOrganizations->isEmpty()) {
+            $organization = app(OrganizationService::class)->createOrganization(
+                $this->getOrganizationNameForUserName($user->name),
+                $user,
+                true,
+                $currency,
+                $numberFormat,
+                $currencyFormat,
+                $dateFormat,
+                $intervalFormat,
+                $timeFormat,
+            );
+            $this->switchCurrentOrganization($user, $organization);
+        }
+
+        // Same as a regular email verification, so that e.g. the trial of the organization starts.
+        // Dispatched after the commit, since callers might wrap the user creation in a transaction.
+        if ($verifyEmail) {
+            DB::afterCommit(function () use ($user): void {
+                event(new Verified($user));
+            });
+        }
 
         return $user;
     }
@@ -100,11 +130,15 @@ class UserService
             true
         );
 
-        // Set the organization as the user's current organization
-        $user->currentOrganization()->associate($organization);
-        $user->save();
+        $this->switchCurrentOrganization($user, $organization);
 
         AfterCreateOrganization::dispatch($organization);
+    }
+
+    public function switchCurrentOrganization(User $user, Organization $organization): void
+    {
+        $user->currentOrganization()->associate($organization);
+        $user->save();
     }
 
     public function getOrganizationNameForUserName(string $username): string
@@ -140,7 +174,7 @@ class UserService
             ->whereBelongsTo($newOwner, 'user')
             ->first();
         if ($userMembership === null) {
-            throw new \InvalidArgumentException('User is not a member of the organization');
+            throw new InvalidArgumentException('User is not a member of the organization');
         }
         $userMembership->role = Role::Owner->value;
         $userMembership->save();
@@ -153,5 +187,17 @@ class UserService
             $oldOwner->role = Role::Admin->value;
             $oldOwner->save();
         }
+    }
+
+    public function deleteProfilePhoto(User $user): void
+    {
+        if ($user->profile_photo_path === null) {
+            return;
+        }
+
+        Storage::disk(config('filesystems.public'))->delete($user->profile_photo_path);
+
+        $user->profile_photo_path = null;
+        $user->save();
     }
 }

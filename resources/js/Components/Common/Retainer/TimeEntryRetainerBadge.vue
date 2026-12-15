@@ -30,15 +30,12 @@ const activeRetainer = computed(() => {
     const today = new Date().toISOString().slice(0, 10);
     return (
         (retainers.value as RetainerSummary[]).find(
-            (r) =>
-                r.starts_at <= today && (r.ends_at === null || r.ends_at >= today)
+            (r) => r.starts_at <= today && (r.ends_at === null || r.ends_at >= today)
         ) ?? null
     );
 });
 
-const { data: statusData } = useRetainerStatusQuery(
-    () => activeRetainer.value?.id ?? null
-);
+const { data: statusData } = useRetainerStatusQuery(() => activeRetainer.value?.id ?? null);
 
 const status = computed(() => statusData.value ?? null);
 
@@ -58,10 +55,14 @@ const colorClass = computed(() => {
 
 const periodLabel = computed(() => {
     switch (activeRetainer.value?.period_unit) {
-        case 'weekly': return 'this week';
-        case 'monthly': return 'this month';
-        case 'quarterly': return 'this quarter';
-        default: return 'this period';
+        case 'weekly':
+            return 'this week';
+        case 'monthly':
+            return 'this month';
+        case 'quarterly':
+            return 'this quarter';
+        default:
+            return 'this period';
     }
 });
 </script>
@@ -69,14 +70,12 @@ const periodLabel = computed(() => {
 <template>
     <div
         v-if="activeRetainer && period"
-        :class="[
-            'inline-flex items-center gap-1 text-xs px-2 py-1 rounded shrink-0',
-            colorClass,
-        ]"
-        :title="`${activeRetainer.name} (${periodLabel}): ${toH(period.tracked_seconds)}h of ${toH(period.allocated_seconds)}h (${(period.percent * 100).toFixed(0)}%)`"
-    >
+        :class="['inline-flex items-center gap-1 text-xs px-2 py-1 rounded shrink-0', colorClass]"
+        :title="`${activeRetainer.name} (${periodLabel}): ${toH(period.tracked_seconds)}h of ${toH(period.allocated_seconds)}h (${(period.percent * 100).toFixed(0)}%)`">
         <span class="font-medium truncate max-w-[120px]">{{ activeRetainer.name }}:</span>
-        <span class="whitespace-nowrap">{{ toH(period.tracked_seconds) }}h / {{ toH(period.allocated_seconds) }}h</span>
+        <span class="whitespace-nowrap"
+            >{{ toH(period.tracked_seconds) }}h / {{ toH(period.allocated_seconds) }}h</span
+        >
         <span class="whitespace-nowrap">({{ (period.percent * 100).toFixed(0) }}%)</span>
     </div>
 </template>
