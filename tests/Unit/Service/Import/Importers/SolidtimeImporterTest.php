@@ -95,7 +95,9 @@ class SolidtimeImporterTest extends ImporterTestAbstract
         $queryLog = DB::getQueryLog();
 
         // Assert
-        $this->assertCount(27, $queryLog);
+        // The retainer observer also loads the project and checks for an active retainer
+        // when enforcing caps and invalidating cached consumption.
+        $this->assertCount(30, $queryLog);
         $testScenario = $this->checkTestScenarioAfterImportExcludingTimeEntries(true);
         $this->checkTimeEntries($testScenario);
         $this->assertSame(2, $report->timeEntriesCreated);
