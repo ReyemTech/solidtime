@@ -35,9 +35,7 @@ export function useRetainerStatusQuery(retainerId: MaybeRefOrGetter<string | nul
             // returns a JSON object; cast via unknown to the real shape.
             return (response as unknown as { data: RetainerStatus }).data;
         },
-        enabled: computed(
-            () => toValue(retainerId) !== null && !!getCurrentOrganizationId()
-        ),
+        enabled: computed(() => toValue(retainerId) !== null && !!getCurrentOrganizationId()),
         refetchInterval: 60_000, // refresh every minute so UI stays fresh after backend cache expiry
     });
 }

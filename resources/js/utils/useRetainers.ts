@@ -8,7 +8,7 @@ export const useRetainersStore = defineStore('retainers', () => {
     const { handleApiRequestNotifications } = useNotificationsStore();
     const queryClient = useQueryClient();
 
-    async function createRetainer(body: Parameters<typeof api['v1.retainers.store']>[0]) {
+    async function createRetainer(body: Parameters<(typeof api)['v1.retainers.store']>[0]) {
         const organization = getCurrentOrganizationId();
         if (organization) {
             const response = await handleApiRequestNotifications(
@@ -28,7 +28,7 @@ export const useRetainersStore = defineStore('retainers', () => {
 
     async function updateRetainer(
         retainerId: string,
-        body: Parameters<typeof api['v1.retainers.update']>[0]
+        body: Parameters<(typeof api)['v1.retainers.update']>[0]
     ) {
         const organization = getCurrentOrganizationId();
         if (organization) {

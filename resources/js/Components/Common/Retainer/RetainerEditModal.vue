@@ -6,13 +6,7 @@ import { ref } from 'vue';
 import PrimaryButton from '@/packages/ui/src/Buttons/PrimaryButton.vue';
 import { useRetainersStore } from '@/utils/useRetainers';
 import { Field, FieldLabel } from '@/packages/ui/src/field';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/packages/ui/src';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/packages/ui/src';
 import { Checkbox } from '@/packages/ui/src';
 
 type Retainer = {
@@ -52,9 +46,7 @@ const periodUnit = ref<'weekly' | 'monthly' | 'quarterly'>(
 const hoursPerPeriod = ref<number>(
     props.retainer.seconds_per_period != null ? props.retainer.seconds_per_period / 3600 : 40
 );
-const startsAt = ref(
-    props.retainer.starts_at ? props.retainer.starts_at.slice(0, 10) : ''
-);
+const startsAt = ref(props.retainer.starts_at ? props.retainer.starts_at.slice(0, 10) : '');
 
 // — advanced fields —
 const showAdvanced = ref(false);
@@ -238,7 +230,9 @@ async function submit() {
                     </Field>
 
                     <!-- Hard cap sub-fields (only when hard cap enabled) -->
-                    <div v-if="hardCapEnabled" class="space-y-4 pl-4 border-l-2 border-border-secondary">
+                    <div
+                        v-if="hardCapEnabled"
+                        class="space-y-4 pl-4 border-l-2 border-border-secondary">
                         <!-- Cap scope -->
                         <Field>
                             <FieldLabel for="hardCapScope">Cap scope</FieldLabel>
@@ -272,9 +266,7 @@ async function submit() {
 
                         <!-- Cumulative cap hours (only when scope = cumulative) -->
                         <Field v-if="hardCapScope === 'cumulative'">
-                            <FieldLabel for="cumulativeCapHours"
-                                >Cumulative cap (hours)</FieldLabel
-                            >
+                            <FieldLabel for="cumulativeCapHours">Cumulative cap (hours)</FieldLabel>
                             <TextInput
                                 id="cumulativeCapHours"
                                 v-model="cumulativeCapHours"
@@ -302,11 +294,7 @@ async function submit() {
                     <!-- End date -->
                     <Field>
                         <FieldLabel for="endsAt">End date (optional)</FieldLabel>
-                        <TextInput
-                            id="endsAt"
-                            v-model="endsAt"
-                            type="date"
-                            class="block w-full" />
+                        <TextInput id="endsAt" v-model="endsAt" type="date" class="block w-full" />
                     </Field>
                 </div>
             </div>

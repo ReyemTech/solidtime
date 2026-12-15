@@ -19,6 +19,7 @@ use App\Models\Tag;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
+use App\Observers\TimeEntryRetainerObserver;
 use App\Service\AuthenticationContract;
 use App\Service\BillingContract;
 use App\Service\GoalsContract;
@@ -145,6 +146,6 @@ class AppServiceProvider extends ServiceProvider
         Route::model('apiToken', Token::class);
 
         // Observers
-        TimeEntry::observe(\App\Observers\TimeEntryRetainerObserver::class);
+        TimeEntry::observe(TimeEntryRetainerObserver::class);
     }
 }

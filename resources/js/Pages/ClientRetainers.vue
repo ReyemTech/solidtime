@@ -81,8 +81,7 @@ async function deleteRetainer(id: string) {
                         </div>
                     </li>
                     <li>
-                        <div
-                            class="flex items-center space-x-3 text-text-secondary text-base">
+                        <div class="flex items-center space-x-3 text-text-secondary text-base">
                             <ChevronRightIcon
                                 class="h-5 w-5 flex-shrink-0 text-text-secondary"
                                 aria-hidden="true" />

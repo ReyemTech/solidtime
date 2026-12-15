@@ -8,7 +8,6 @@ use App\Http\Requests\V1\Retainer\RetainerStoreRequest;
 use App\Http\Requests\V1\Retainer\RetainerUpdateRequest;
 use App\Http\Resources\V1\Retainer\RetainerCollection;
 use App\Http\Resources\V1\Retainer\RetainerResource;
-use App\Http\Resources\V1\Retainer\RetainerStatusResource;
 use App\Models\Client;
 use App\Models\Organization;
 use App\Models\Retainer;
@@ -109,7 +108,7 @@ class RetainerController extends Controller
         AllocationCalculator $calculator,
         RetainerCache $cache,
         ConsumptionQuery $consumption,
-    ): RetainerStatusResource {
+    ): JsonResponse {
         $this->checkPermission($organization, 'retainers:view');
         $this->checkRetainerBelongsToOrganization($organization, $retainer);
 
@@ -147,7 +146,7 @@ class RetainerController extends Controller
             $currentPeriod = null;
         }
 
-        return new RetainerStatusResource([
+        return new JsonResponse(['data' => [
             'as_of' => $asOf->toDateString(),
             'allocated_seconds' => $allocated,
             'tracked_seconds' => $tracked,
@@ -156,7 +155,7 @@ class RetainerController extends Controller
             'hard_cap_enabled' => $retainer->hard_cap_enabled,
             'hard_cap_scope' => $retainer->hard_cap_scope?->value,
             'current_period' => $currentPeriod,
-        ]);
+        ]]);
     }
 
     public function periods(Organization $organization, Retainer $retainer): JsonResponse

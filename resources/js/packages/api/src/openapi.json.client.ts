@@ -292,7 +292,6 @@ const InvoiceUpdateRequest = z
     })
     .partial()
     .passthrough();
-const InvoiceDownloadRequest = z.object({ with_e_invoice: z.boolean() }).passthrough();
 const InvoiceSettingResource = z
     .object({
         seller_name: z.union([z.string(), z.null()]),

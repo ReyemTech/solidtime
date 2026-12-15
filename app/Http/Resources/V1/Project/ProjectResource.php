@@ -36,7 +36,7 @@ class ProjectResource extends BaseResource
             'name' => $this->resource->name,
             /** Color of project */
             'color' => $this->resource->color,
-            /** @var string|null $client_id ID of client */
+            /** ID of client */
             'client_id' => $this->resource->client_id,
             /** Whether the client is archived */
             'is_archived' => $this->resource->is_archived,

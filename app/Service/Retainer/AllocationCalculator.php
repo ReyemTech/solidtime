@@ -13,7 +13,7 @@ use InvalidArgumentException;
 class AllocationCalculator
 {
     /**
-     * @throws \InvalidArgumentException if recurring retainer is missing period_unit or seconds_per_period
+     * @throws InvalidArgumentException if recurring retainer is missing period_unit or seconds_per_period
      */
     public function computeAllocated(Retainer $retainer, Carbon $asOf): int
     {

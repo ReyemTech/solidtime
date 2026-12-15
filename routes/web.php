@@ -9,6 +9,7 @@ use App\Http\Controllers\Web\OrganizationInvitationController;
 use App\Http\Controllers\Web\OtherBrowserSessionsController;
 use App\Http\Controllers\Web\UserController;
 use App\Http\Controllers\Web\UserProfileController;
+use App\Models\Client;
 use App\Service\PermissionStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
@@ -77,7 +78,7 @@ Route::middleware([
         return Inertia::render('Clients');
     })->name('clients');
 
-    Route::get('/clients/{client}/retainers', function (\App\Models\Client $client) {
+    Route::get('/clients/{client}/retainers', function (Client $client) {
         return Inertia::render('ClientRetainers', [
             'client' => [
                 'id' => $client->id,

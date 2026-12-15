@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Service\Retainer\ConsumptionQuery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ConsumptionQueryTest extends TestCase
@@ -108,7 +109,7 @@ class ConsumptionQueryTest extends TestCase
         $this->makeEntry($ctx, '2026-06-01 09:00', '2026-06-01 10:00');
         $break = $this->makeEntry($ctx, '2026-06-01 10:00', '2026-06-01 11:00', billable: false);
         // Keep the project association to exercise filtering even for legacy data.
-        \Illuminate\Support\Facades\DB::table('time_entries')->where('id', $break->id)->update(['type' => 'break']);
+        DB::table('time_entries')->where('id', $break->id)->update(['type' => 'break']);
 
         $retainer = Retainer::factory()->create([
             'organization_id' => $ctx['org']->id,
