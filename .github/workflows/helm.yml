@@ -13,27 +13,28 @@ permissions:
 jobs:
   chart:
     runs-on: ubuntu-latest
+    timeout-minutes: 210
     steps:
       - uses: actions/checkout@v7
       - uses: azure/setup-helm@v4
       - run: |
           helm lint deploy/helm/solidtime
           helm template solidtime deploy/helm/solidtime > rendered.yaml
-          grep -A1 "name: CONTAINER_MODE" rendered.yaml | grep -q 'value: "worker"'
-          grep -A1 "name: WORKER_COMMAND" rendered.yaml | grep -q 'value: "php artisan queue:work"'
+          grep -q 'value: "worker"' < <(grep -A1 "name: CONTAINER_MODE" rendered.yaml)
+          grep -q 'value: "php artisan queue:work"' < <(grep -A1 "name: WORKER_COMMAND" rendered.yaml)
           helm template solidtime deploy/helm/solidtime --set-json 'worker.command="php artisan queue:work --queue=imports,exports,default"' > rendered.yaml
-          grep -A1 "name: WORKER_COMMAND" rendered.yaml | grep -q 'value: "php artisan queue:work --queue=imports,exports,default"'
+          grep -q 'value: "php artisan queue:work --queue=imports,exports,default"' < <(grep -A1 "name: WORKER_COMMAND" rendered.yaml)
       - name: Package and publish
         if: github.event_name == 'push' && github.repository == 'ReyemTech/solidtime'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for attempt in {1..120}; do
+          for attempt in {1..400}; do
             if docker pull "ghcr.io/reyemtech/solidtime:${version}" > /dev/null 2>&1 && [ "$(docker image inspect "ghcr.io/reyemtech/solidtime:${version}" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" = "$GITHUB_SHA" ]; then break; fi
-            if [ "$attempt" -eq 120 ]; then echo "Image ${version} unavailable" >&2; exit 1; fi
+            if [ "$attempt" -eq 400 ]; then echo "Image ${version} unavailable" >&2; exit 1; fi
             sleep 30
           done
           helm package deploy/helm/solidtime --version "$version" --app-version "$version"
