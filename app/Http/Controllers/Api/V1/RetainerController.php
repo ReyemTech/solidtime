@@ -13,7 +13,6 @@ use App\Models\Organization;
 use App\Models\Retainer;
 use App\Service\Retainer\AllocationCalculator;
 use App\Service\Retainer\ConsumptionQuery;
-use App\Service\Retainer\RetainerCache;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -106,7 +105,6 @@ class RetainerController extends Controller
         Retainer $retainer,
         Request $request,
         AllocationCalculator $calculator,
-        RetainerCache $cache,
         ConsumptionQuery $consumption,
     ): JsonResponse {
         $this->checkPermission($organization, 'retainers:view');
@@ -117,7 +115,7 @@ class RetainerController extends Controller
             : Carbon::now();
 
         $allocated = $calculator->computeAllocated($retainer, $asOf);
-        $tracked = $cache->tracked($retainer, $asOf);
+        $tracked = $consumption->computeTracked($retainer, $asOf);
         $delta = $tracked - $allocated;
         $percent = $allocated > 0 ? round($tracked / $allocated, 4) : 0.0;
 

@@ -12,21 +12,14 @@ use App\Models\Project;
 use App\Models\Retainer;
 use App\Models\TimeEntry;
 use App\Models\User;
-use App\Service\Retainer\RetainerCache;
+use App\Service\Retainer\ConsumptionQuery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class TimeEntryObserverTest extends TestCase
 {
     use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        Cache::flush();
-    }
 
     public function test_block_mode_prevents_save_of_over_cap_entry(): void
     {
@@ -53,7 +46,7 @@ class TimeEntryObserverTest extends TestCase
         ]);
     }
 
-    public function test_cache_invalidated_after_time_entry_save(): void
+    public function test_tracked_consumption_updates_after_time_entry_save(): void
     {
         [$org, $user, $member, $client, $project] = $this->scaffold();
 
@@ -63,11 +56,9 @@ class TimeEntryObserverTest extends TestCase
             'starts_at' => '2026-06-01',
         ]);
 
-        // Warm the cache (returns 0 — no entries yet)
-        $cache = app(RetainerCache::class);
-        $this->assertSame(0, $cache->tracked($retainer, Carbon::parse('2026-06-30 23:59:59')));
+        $query = app(ConsumptionQuery::class);
+        $this->assertSame(0, $query->computeTracked($retainer, Carbon::parse('2026-06-30 23:59:59')));
 
-        // Save a new entry → observer's saved() should invalidate
         TimeEntry::factory()->create([
             'organization_id' => $org->id,
             'user_id' => $user->id,
@@ -79,8 +70,7 @@ class TimeEntryObserverTest extends TestCase
             'billable' => true,
         ]);
 
-        // Re-read tracked: should now reflect the new entry (2h = 7200s)
-        $this->assertSame(2 * 3600, $cache->tracked($retainer, Carbon::parse('2026-06-30 23:59:59')));
+        $this->assertSame(2 * 3600, $query->computeTracked($retainer, Carbon::parse('2026-06-30 23:59:59')));
     }
 
     private function scaffold(): array

@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Tests\Unit\Endpoint\Api\V1;
 
 use App\Models\Client;
+use App\Models\Project;
 use App\Models\Retainer;
+use App\Models\TimeEntry;
 use Laravel\Passport\Passport;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class RetainerEndpointTest extends ApiEndpointTestAbstract
 {
@@ -114,8 +117,10 @@ class RetainerEndpointTest extends ApiEndpointTestAbstract
         $this->assertSoftDeleted('retainers', ['id' => $retainer->id]);
     }
 
-    public function test_status_returns_allocated_tracked_delta(): void
+    #[DataProvider('cacheStores')]
+    public function test_status_returns_allocated_tracked_delta(string $store): void
     {
+        config(['cache.default' => $store]);
         $data = $this->createUserWithPermission(['retainers:view']);
         $client = Client::factory()->forOrganization($data->organization)->create();
         $retainer = Retainer::factory()->forOrganization($data->organization)->create([
@@ -135,6 +140,28 @@ class RetainerEndpointTest extends ApiEndpointTestAbstract
                 'current_period' => ['starts_at', 'ends_at', 'allocated_seconds', 'tracked_seconds', 'delta_seconds', 'percent'],
             ],
         ]);
+
+        $project = Project::factory()->create(['organization_id' => $data->organization->id, 'client_id' => $client->id]);
+        $entry = TimeEntry::factory()->create([
+            'organization_id' => $data->organization->id,
+            'user_id' => $data->user->id,
+            'member_id' => $data->member->id,
+            'project_id' => $project->id,
+            'start' => '2026-06-15 09:00',
+            'end' => '2026-06-15 11:00',
+            'billable' => true,
+        ]);
+        $url = route('api.v1.retainers.status', [
+            'organization' => $data->organization->id, 'retainer' => $retainer->id,
+        ]).'?as_of=2026-06-30';
+        $this->getJson($url)->assertOk()->assertJsonPath('data.tracked_seconds', 7200);
+        $entry->delete();
+        $this->getJson($url)->assertOk()->assertJsonPath('data.tracked_seconds', 0);
+    }
+
+    public static function cacheStores(): array
+    {
+        return [['file'], ['redis']];
     }
 
     public function test_overlapping_retainer_for_same_client_rejected(): void
