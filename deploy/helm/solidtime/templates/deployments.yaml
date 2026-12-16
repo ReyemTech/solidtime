@@ -38,7 +38,7 @@ spec:
               value: {{ $mode | quote }}
             {{- if eq $name "worker" }}
             - name: WORKER_COMMAND
-              value: "php artisan queue:work"
+              value: {{ $.Values.worker.command | quote }}
             {{- end }}
             {{- range $key, $value := $.Values.env }}
             - name: {{ $key }}

@@ -21,6 +21,8 @@ jobs:
           helm template solidtime deploy/helm/solidtime > rendered.yaml
           grep -A1 "name: CONTAINER_MODE" rendered.yaml | grep -q 'value: "worker"'
           grep -A1 "name: WORKER_COMMAND" rendered.yaml | grep -q 'value: "php artisan queue:work"'
+          helm template solidtime deploy/helm/solidtime --set-json 'worker.command="php artisan queue:work --queue=imports,exports,default"' > rendered.yaml
+          grep -A1 "name: WORKER_COMMAND" rendered.yaml | grep -q 'value: "php artisan queue:work --queue=imports,exports,default"'
       - name: Package and publish
         if: github.event_name == 'push' && github.repository == 'ReyemTech/solidtime'
         env:
