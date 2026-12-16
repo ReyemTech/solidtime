@@ -18,7 +18,9 @@ jobs:
       - uses: azure/setup-helm@v4
       - run: |
           helm lint deploy/helm/solidtime
-          helm template solidtime deploy/helm/solidtime > /dev/null
+          helm template solidtime deploy/helm/solidtime > rendered.yaml
+          grep -A1 "name: CONTAINER_MODE" rendered.yaml | grep -q 'value: "worker"'
+          grep -A1 "name: WORKER_COMMAND" rendered.yaml | grep -q 'value: "php artisan queue:work"'
       - name: Package and publish
         if: github.event_name == 'push' && github.repository == 'ReyemTech/solidtime'
         env:

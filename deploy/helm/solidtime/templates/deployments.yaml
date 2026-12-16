@@ -1,4 +1,4 @@
-{{- range $name, $mode := dict "web" "http" "worker" "horizon" "scheduler" "scheduler" }}
+{{- range $name, $mode := dict "web" "http" "worker" "worker" "scheduler" "scheduler" }}
 {{- if or (ne $name "scheduler") $.Values.scheduler.enabled }}
 ---
 apiVersion: apps/v1
@@ -36,6 +36,10 @@ spec:
           env:
             - name: CONTAINER_MODE
               value: {{ $mode | quote }}
+            {{- if eq $name "worker" }}
+            - name: WORKER_COMMAND
+              value: "php artisan queue:work"
+            {{- end }}
             {{- range $key, $value := $.Values.env }}
             - name: {{ $key }}
               value: {{ $value | quote }}
