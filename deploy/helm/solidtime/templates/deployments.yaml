@@ -21,6 +21,8 @@ spec:
         app.kubernetes.io/instance: {{ $.Release.Name }}
         app.kubernetes.io/component: {{ $name }}
     spec:
+      securityContext:
+        fsGroup: 1000
       {{- with $.Values.imagePullSecrets }}
       imagePullSecrets: {{ toYaml . | nindent 8 }}
       {{- end }}
@@ -42,6 +44,10 @@ spec:
           ports:
             - containerPort: 8000
               name: http
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
           {{- end }}
           {{- with $.Values.resources }}
           resources: {{ toYaml . | nindent 12 }}
