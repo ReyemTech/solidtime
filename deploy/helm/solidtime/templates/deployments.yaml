@@ -1,0 +1,61 @@
+{{- range $name, $mode := dict "web" "http" "worker" "horizon" "scheduler" "scheduler" }}
+{{- if or (ne $name "scheduler") $.Values.scheduler.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+spec:
+  replicas: {{ if eq $name "scheduler" }}1{{ else }}{{ (index $.Values $name).replicas }}{{ end }}
+  {{- if eq $name "scheduler" }}
+  strategy:
+    type: Recreate
+  {{- end }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $.Release.Name }}
+      app.kubernetes.io/component: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ $.Release.Name }}
+        app.kubernetes.io/component: {{ $name }}
+    spec:
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag | default $.Chart.AppVersion }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          envFrom:
+            - secretRef:
+                name: {{ $.Values.existingSecret }}
+          env:
+            - name: CONTAINER_MODE
+              value: {{ $mode | quote }}
+            {{- range $key, $value := $.Values.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          {{- if eq $name "web" }}
+          ports:
+            - containerPort: 8000
+              name: http
+          {{- end }}
+          {{- with $.Values.resources }}
+          resources: {{ toYaml . | nindent 12 }}
+          {{- end }}
+          {{- if $.Values.persistence.existingClaim }}
+          volumeMounts:
+            - name: storage
+              mountPath: /var/www/html/storage/app
+          {{- end }}
+      {{- if $.Values.persistence.existingClaim }}
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: {{ $.Values.persistence.existingClaim }}
+      {{- end }}
+{{- end }}
+{{- end }}
