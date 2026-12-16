@@ -81,6 +81,7 @@ jobs:
           file: docker/prod/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: ${{ github.event_name != 'pull_request' }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
           tags: |
             ghcr.io/reyemtech/solidtime:${{ steps.image.outputs.tag }}
             ghcr.io/reyemtech/solidtime:sha-${{ github.sha }}
