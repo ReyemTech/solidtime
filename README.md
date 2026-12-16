@@ -74,3 +74,7 @@ Looking to report a vulnerability? Please refer our [SECURITY.md](./SECURITY.md)
 ## License
 
 This project is open-source and available under the GNU Affero General Public License v3.0 (AGPL v3). Please see the [license file](LICENSE.md) for more information.
+
+### Reyem fork image
+
+Pushes to the `reyem` branch of `ReyemTech/solidtime` build an amd64 production image at `ghcr.io/reyemtech/solidtime:reyem`. Each build also publishes `ghcr.io/reyemtech/solidtime:sha-<full-commit-sha>` for a fixed deployment reference. The workflow uses the repository's `GITHUB_TOKEN`; GHCR package access must be configured for the intended deployment environment.
