@@ -1,0 +1,23 @@
+image:
+  repository: ghcr.io/reyemtech/solidtime
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+existingSecret: solidtime
+externalSecret:
+  enabled: false
+  store: ""
+  path: ""
+env: {}
+web:
+  replicas: 1
+worker:
+  replicas: 1
+  command: "php artisan queue:work"
+scheduler:
+  enabled: true
+service:
+  port: 80
+persistence:
+  existingClaim: ""
+resources: {}
