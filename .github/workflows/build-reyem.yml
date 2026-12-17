@@ -4,29 +4,45 @@ on:
   push:
     branches:
       - reyem
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - reyem
 
 permissions:
   contents: read
   packages: write
 
 concurrency:
-  group: reyem-image
+  group: reyem-image-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     if: github.repository == 'ReyemTech/solidtime'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Prepare production environment
+        id: image
         run: |
-          version=$(git describe --tags --match 'v[0-9]*' --abbrev=0)
-          [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="$GITHUB_REF_NAME"
+            [[ "$version" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+            git fetch origin reyem:refs/remotes/origin/reyem
+            git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/reyem
+            tag="${version#v}"
+          else
+            version=$(git describe --tags --match 'v[0-9]*' --abbrev=0)
+            [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            tag=reyem
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           cp .env.production .env
           sed -i "s/APP_VERSION=0.0.0/APP_VERSION=${version#v}/" .env
           sed -i "s/APP_BUILD=0/APP_BUILD=${GITHUB_SHA:0:8}/" .env
@@ -48,10 +64,13 @@ jobs:
       - run: npm run build
 
       - uses: docker/login-action@v4.8.0
+        if: github.event_name != 'pull_request'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-qemu-action@v4
 
       - uses: docker/setup-buildx-action@v4
 
@@ -60,10 +79,11 @@ jobs:
         with:
           context: .
           file: docker/prod/Dockerfile
-          platforms: linux/amd64
-          push: true
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
           tags: |
-            ghcr.io/reyemtech/solidtime:reyem
+            ghcr.io/reyemtech/solidtime:${{ steps.image.outputs.tag }}
             ghcr.io/reyemtech/solidtime:sha-${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
